@@ -321,10 +321,10 @@ def _get_logout():
         return "pkill stumpwm"
     elif desktop in ("leftwm", "/usr/share/xsessions/leftwm"):
         return "pkill leftwm"
-    elif desktop in ("hyprland", "hypr", "hyprland-uwsm", "kiro-hyprland","kiro-hyprland-noctalia","kiro-hyprland-noctura",
+    elif desktop in ("hyprland", "hypr", "hyprland-uwsm", "kiro-hyprland","kiro-hyprland-noctalia",
                      "kiro-hyprland-impasto", "kiro-hyprland-caelestia",
                      "/usr/share/wayland-sessions/hyprland", "/usr/share/wayland-sessions/hyprland-uwsm",
-                     "/usr/share/wayland-sessions/kiro-hyprland-noctalia","/usr/share/wayland-sessions/kiro-hyprland-noctura",
+                     "/usr/share/wayland-sessions/kiro-hyprland-noctalia",
                      "/usr/share/wayland-sessions/kiro-hyprland-impasto",
                      "/usr/share/wayland-sessions/kiro-hyprland-caelestia",
                      "/usr/share/wayland-sessions/kiro-hyprland",):

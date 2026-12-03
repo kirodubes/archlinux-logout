@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026.12.03
+
+### What Changed
+- The Hyprland logout branch no longer lists the kiro-hyprland-noctura session: kiro-hyprland-noctura is retired (never an official edition; packages and repos deleted).
+
+### Technical Details
+- Removed the `kiro-hyprland-noctura` name and its `/usr/share/wayland-sessions/` path from the Hyprland
+  tuple in `Functions.py`.
+
+### Files Modified
+- `usr/share/archlinux-logout/Functions.py`
+
 ## 2026.11.09
 
 ### What Changed
