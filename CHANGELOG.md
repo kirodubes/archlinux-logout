@@ -3,12 +3,15 @@
 ## 2026.12.06
 
 ### What Changed
+- **Logout works on Cinnamon Wayland.** The session is called `cinnamon-wayland` there, so the generic
+  `pkill cinnamon-wayland` matched no process and the session stayed. Cinnamon (X11 and Wayland) now uses its own
+  `cinnamon-session-quit --logout --no-prompt` (tested on Cinnamon Wayland: the session ends).
 - **Logout works on Budgie.** Budgie had no branch, so the generic `pkill budgie-desktop` ran, but no process has
   that name on Budgie 10.10 (labwc): the button did nothing and the session stayed (tested on a Budgie session).
   It now runs Budgie's own `budgie-session-quit --logout --no-prompt`, which ends the session cleanly.
 
 ### Technical Details
-- `Functions.py` `_get_logout()`: a `budgie-desktop` / `budgie` branch next to GNOME's (`budgie-session-quit` takes the
+- `Functions.py` `_get_logout()`: `cinnamon` / `cinnamon-wayland` and `budgie-desktop` / `budgie` branches next to GNOME's (`budgie-session-quit` takes the
   same options as `gnome-session-quit`).
 
 ### Files Modified

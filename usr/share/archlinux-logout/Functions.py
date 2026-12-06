@@ -383,6 +383,10 @@ def _get_logout():
         return "gnome-session-quit --logout --no-prompt"
     elif desktop in ("gnome-classic", "/usr/share/xsessions/gnome-classic"):
         return "gnome-session-quit --logout --no-prompt"
+    elif desktop in ("cinnamon", "cinnamon-wayland", "x-cinnamon", "/usr/share/xsessions/cinnamon",
+                     "/usr/share/wayland-sessions/cinnamon-wayland"):
+        # on Wayland the session is "cinnamon-wayland": the generic pkill matched no process
+        return "cinnamon-session-quit --logout --no-prompt"
     elif desktop in ("budgie-desktop", "budgie", "/usr/share/wayland-sessions/budgie-desktop"):
         # Budgie 10.10 (labwc): no process is called budgie-desktop, so the generic pkill did nothing
         return "budgie-session-quit --logout --no-prompt"
