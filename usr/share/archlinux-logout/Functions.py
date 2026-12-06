@@ -383,6 +383,9 @@ def _get_logout():
         return "gnome-session-quit --logout --no-prompt"
     elif desktop in ("gnome-classic", "/usr/share/xsessions/gnome-classic"):
         return "gnome-session-quit --logout --no-prompt"
+    elif desktop in ("budgie-desktop", "budgie", "/usr/share/wayland-sessions/budgie-desktop"):
+        # Budgie 10.10 (labwc): no process is called budgie-desktop, so the generic pkill did nothing
+        return "budgie-session-quit --logout --no-prompt"
     elif desktop in ("nimdow", "/usr/share/xsessions/nimdow"):
         return "pkill nimdow"
     elif desktop in ("oxwm", "/usr/share/xsessions/oxwm"):

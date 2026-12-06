@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026.12.06
+
+### What Changed
+- **Logout works on Budgie.** Budgie had no branch, so the generic `pkill budgie-desktop` ran, but no process has
+  that name on Budgie 10.10 (labwc): the button did nothing and the session stayed (tested on a Budgie session).
+  It now runs Budgie's own `budgie-session-quit --logout --no-prompt`, which ends the session cleanly.
+
+### Technical Details
+- `Functions.py` `_get_logout()`: a `budgie-desktop` / `budgie` branch next to GNOME's (`budgie-session-quit` takes the
+  same options as `gnome-session-quit`).
+
+### Files Modified
+- `usr/share/archlinux-logout/Functions.py`
+
 ## 2026.12.03
 
 ### What Changed
