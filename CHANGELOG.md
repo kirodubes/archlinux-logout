@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026.12.07
+
+### What Changed
+- **Logout works on MATE.** MATE had no branch, so the generic `pkill mate` ran, but no process has that name: the
+  button did nothing and the session stayed (the monthly desktop test failed MATE logout 3 runs out of 3). MATE now
+  runs its own `mate-session-save --force-logout`.
+
+### Technical Details
+- `Functions.py` `_get_logout()`: `mate` branch after Budgie's.
+
+### Files Modified
+- `usr/share/archlinux-logout/Functions.py`
+
 ## 2026.12.06
 
 ### What Changed

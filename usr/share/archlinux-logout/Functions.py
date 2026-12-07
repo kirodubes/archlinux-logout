@@ -390,6 +390,9 @@ def _get_logout():
     elif desktop in ("budgie-desktop", "budgie", "/usr/share/wayland-sessions/budgie-desktop"):
         # Budgie 10.10 (labwc): no process is called budgie-desktop, so the generic pkill did nothing
         return "budgie-session-quit --logout --no-prompt"
+    elif desktop in ("mate", "/usr/share/xsessions/mate"):
+        # no process is called "mate", so the generic pkill left the session running
+        return "mate-session-save --force-logout"
     elif desktop in ("nimdow", "/usr/share/xsessions/nimdow"):
         return "pkill nimdow"
     elif desktop in ("oxwm", "/usr/share/xsessions/oxwm"):
