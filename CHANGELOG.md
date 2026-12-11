@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026.12.11
+
+### What Changed
+- **A Kiro icon of its own.** The app icon is now a white power ring with a "k" as the power line, on a disc going
+  from Kiro sky blue to emerald. It was a plain red power button, the same as Shut Down in most icon themes. Surfn
+  Kiro, neo-candy and the Calamares install slideshow carry the same design.
+
+### Technical Details
+- Surfn-style disc and shadow layers on the 48 grid with a white stroked glyph; identical to Surfn Kiro's
+  `apps/scalable/archlinux-logout.svg`, so the icon looks the same whichever theme answers first.
+
+### Files Modified
+- `usr/share/icons/hicolor/scalable/apps/archlinux-logout.svg`
+
 ## 2026.12.07
 
 ### What Changed
