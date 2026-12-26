@@ -67,7 +67,13 @@ Icons are loaded asynchronously in a background thread (via `threading`) to avoi
 
 ### Multi-monitor / session detection
 
-On X11, the active monitor is determined via `xdotool getmouselocation` (mouse position). On Wayland, it falls back to the primary monitor. Session type is detected from `$WAYLAND_DISPLAY` / `$XDG_SESSION_TYPE`. The `archlinux-betterlockscreen` companion app handles lock screen caching with blur effects.
+The menu goes to `show_on_monitor` (number or connector name), else the monitor with the pointer (X11, `xdotool`), else the first one. The other monitors are dimmed by `_dim_when_settled()`, which first waits until the menu really sits on one monitor.
+
+- X11 window managers ignore GTK4's `fullscreen_on_monitor()` and open windows at the pointer (seen on xfwm4). So the pointer is moved to a configured monitor first, and the dim windows are override-redirect windows from `x11_dim.py`, never GTK windows: those land on top of the buttons.
+- Test every change here on dusk (never reports fullscreen) and herbstluftwm without `detect_monitors` (one big monitor): both broke once.
+- Wayland uses GTK windows with the menu's key controller, because the compositor may focus the last one opened.
+
+The `archlinux-betterlockscreen` companion app handles lock screen caching with blur effects.
 
 ### Artix Linux
 

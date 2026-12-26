@@ -1,5 +1,41 @@
 # Changelog
 
+## 2026.12.26
+
+### What Changed
+
+- **All screens go dark, not only the one with the buttons.** With more than one screen the menu covered one screen and
+  the others stayed bright. The buttons stay on one screen, the others are darkened, and everything closes together.
+- **Choose the screen for the buttons:** `show_on_monitor` in `archlinux-logout.conf` was read but never used. It now
+  takes `0` (automatic), a number (`1`, `2`, `3` ...) or a name such as `DP-1`. A screen that is not connected falls
+  back to automatic.
+
+### Technical Details
+
+- X11 window managers ignore GTK4's `fullscreen_on_monitor()` and open every window at the pointer (seen on xfwm4), so
+  GTK dim windows landed on top of the buttons. On X11 the covers are now override-redirect windows made through
+  libX11 (`x11_dim.py`, no new dependency): exact position on any window manager, never focused, and gone when the
+  process ends. With `show_on_monitor` set, the pointer is moved to that screen first so the menu opens there.
+- On Wayland the covers are GTK windows with the menu's key controller: the compositor may focus the last one.
+- `_dim_when_settled()` waits until the menu stays on one monitor before it covers the others, so a window manager
+  that picks another screen never gets its buttons covered. dusk never reports the window as fullscreen and gets 0.4 s.
+- A window manager that sees all screens as one big monitor (herbstluftwm without `detect_monitors`) stretches the
+  menu over all of them: `_keep_menu_on_one_monitor()` keeps the buttons and the settings icon together on one screen.
+- bspwm and herbstluftwm open windows on their focused monitor, not at the pointer, so a chosen screen is focused with
+  `bspc` / `herbstclient`. xmonad ignores `show_on_monitor`: the menu opens on its focused screen, the others go dark.
+- The pointer is parked below the buttons, never on Restart in the centre.
+- Tested on riker with three real screens and stubbed power commands: XFCE, Cinnamon, Hyprland, Niri and Wayfire
+  sessions, and the window managers marco, awesome, bspwm, i3, qtile, herbstluftwm, leftwm, xmonad, chadwm, dusk and
+  ohmychadwm. GNOME's mutter and Plasma's kwin off-screen with three virtual screens (placement only).
+
+### Files Modified
+
+- `usr/share/archlinux-logout/archlinux-logout.py`
+- `usr/share/archlinux-logout/x11_dim.py` (new)
+- `etc/archlinux-logout.conf`
+- `README.md`
+- `CLAUDE.md`
+
 ## 2026.12.17
 
 ### What Changed

@@ -113,7 +113,7 @@ theme=handy
 The application automatically detects:
 
 - **Session Type**: Distinguishes between Wayland and X11 sessions
-- **Monitor Layout**: On X11, uses xdotool to detect mouse position and display the logout menu on the correct monitor
+- **Monitor Layout**: On X11, uses xdotool to detect mouse position and display the logout menu on the correct monitor; all other monitors are darkened
 - **Desktop Environment**: Automatically selects appropriate logout commands for different DEs and window managers
 
 
@@ -203,7 +203,7 @@ The theme system is extensible - you can create custom themes by creating a new 
 
 The application supports:
 - **X11 Sessions**: Full mouse position detection for multi-monitor setups
-- **Wayland Sessions**: Graceful fallback to primary monitor display
+- **Wayland Sessions**: Menu on the first monitor, or the one set with `show_on_monitor`
 - **Multiple Desktop Environments**: Includes logout commands for 50+ DEs and window managers (GNOME, KDE, Xfce, i3, Hyprland, and many more)
 
 ## Languages
@@ -265,7 +265,9 @@ sudo usermod -aG wheel $USER
 
 If the logout menu appears on the wrong monitor:
 - Ensure `xdotool` is installed for X11 session support
-- On Wayland, the menu will always appear on the primary monitor
+- On Wayland, the menu appears on the first monitor by default
+- Choose a fixed monitor with `show_on_monitor` under `[settings]` in `~/.config/archlinux-logout/archlinux-logout.conf`: `0` = automatic, `1`, `2`, `3` ... = that monitor, or a name such as `DP-1`
+- xmonad ignores this setting and always uses its focused monitor
 
 ## Learning Resources
 

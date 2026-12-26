@@ -29,6 +29,7 @@ import gi  # noqa: E402
 import shutil  # noqa: E402
 import GUI  # noqa: E402
 import Functions as fn  # noqa: E402
+import x11_dim  # noqa: E402
 from alo_i18n import _  # noqa: E402
 import threading  # noqa: E402
 import signal  # noqa: E402
@@ -99,10 +100,7 @@ class TransparentWindow(Gtk.ApplicationWindow):
         # In settings mode the power keybinds must NOT be wired — otherwise
         # pressing "S"/"R"/etc. in the settings window would fire a real action.
         if not settings_only:
-            key_controller = Gtk.EventControllerKey()
-            key_controller.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
-            key_controller.connect("key-pressed", self.on_keypress)
-            self.add_controller(key_controller)
+            self.add_controller(self._new_key_controller())
 
         self.connect("notify::fullscreened", self.on_window_state_changed)
         self.__is_fullscreen = False
@@ -138,7 +136,18 @@ class TransparentWindow(Gtk.ApplicationWindow):
 
         # Show the dark background immediately, load icons on next idle cycle
         self.present()
+        if self.display.get_monitors().get_n_items() > 1:
+            self._settle_monitor = None
+            self._settle_tries = 0
+            self._settle_count = 0
+            GLib.timeout_add(50, self._dim_when_settled)
         GLib.idle_add(self._build_gui)
+
+    def _new_key_controller(self):
+        controller = Gtk.EventControllerKey()
+        controller.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
+        controller.connect("key-pressed", self.on_keypress)
+        return controller
 
     def _build_settings_window(self):
         self.set_title(_("ArchLinux Logout Settings"))
@@ -269,46 +278,79 @@ class TransparentWindow(Gtk.ApplicationWindow):
                 pass
 
     def display_on_monitor(self):
+        """Put the menu fullscreen on the configured, pointer or first monitor."""
         print("#### Archlinux Logout ####")
-        session_type = os.environ.get("XDG_SESSION_TYPE", "").lower()
+        monitors = self.display.get_monitors()
+        configured = self._get_configured_monitor()
+        if configured and self._is_x11():
+            self._move_pointer_to(configured)
+        monitor = configured or self._get_pointer_monitor() or monitors.get_item(0)
+        self.menu_monitor = monitor
+        if monitor:
+            geometry = monitor.get_geometry()
+            print(f"[DEBUG]: Monitor: {monitor.get_connector()} {geometry.width}x{geometry.height}")
+            self.set_size_request(geometry.width, geometry.height)
+            self.fullscreen_on_monitor(monitor)
 
-        if session_type == "wayland":
-            print("[WARN]: Session type = wayland, mouse position can't be tracked")
-            self.display_on_default()
-            return
+    def _is_x11(self):
+        return "X11" in type(self.display).__name__
 
-        if session_type == "x11":
-            print("[DEBUG]: Session type = x11")
-            try:
-                import subprocess
+    def _monitor_pixels(self, monitor):
+        # GDK reports scaled coordinates, X11 wants device pixels
+        geometry = monitor.get_geometry()
+        scale = monitor.get_scale_factor()
+        return tuple(value * scale for value in (geometry.x, geometry.y, geometry.width, geometry.height))
 
-                result = subprocess.run(
-                    ["xdotool", "getmouselocation", "--shell"],
-                    capture_output=True,
-                    text=True,
-                    timeout=0.3,
-                )
-                if result.returncode == 0:
-                    lines = result.stdout.strip().split("\n")
-                    x_vals = [line.split("=")[1] for line in lines if line.startswith("X=")]
-                    y_vals = [line.split("=")[1] for line in lines if line.startswith("Y=")]
-                    if x_vals and y_vals:
-                        x = int(x_vals[0])
-                        y = int(y_vals[0])
-                        print(f"[DEBUG]: Mouse position x={x} y={y}")
-                        monitor = self._get_monitor_at_point(x, y)
-                        if monitor:
-                            geometry = monitor.get_geometry()
-                            print(
-                                f"[DEBUG]: Monitor: Dimension={geometry.width}x{geometry.height}"
-                            )
-                            self.set_size_request(geometry.width, geometry.height)
-                            self.fullscreen_on_monitor(monitor)
-                            return
-            except Exception as e:
-                print(f"[DEBUG]: Could not get mouse position via xdotool: {e}")
+    def _move_pointer_to(self, monitor):
+        # X11 window managers ignore the monitor GTK4 asks for and open the menu
+        # where the pointer is, so the pointer has to be there first.
+        x, y, width, height = self._monitor_pixels(monitor)
+        # Below the buttons: in the centre a careless click would hit Restart.
+        self._run_quietly(["xdotool", "mousemove", str(x + width // 2), str(y + height * 9 // 10)])
+        # These open windows on their focused monitor and do not follow a moved pointer
+        if shutil.which("bspc"):
+            self._run_quietly(["bspc", "monitor", monitor.get_connector(), "-f"])
+        if shutil.which("herbstclient"):
+            rectangle = f" {width}x{height}+{x}+{y} "
+            for line in self._run_quietly(["herbstclient", "list_monitors"]).splitlines():
+                if rectangle in line:
+                    self._run_quietly(["herbstclient", "focus_monitor", line.split(":")[0]])
 
-        self.display_on_default()
+    def _run_quietly(self, command):
+        try:
+            return fn.subprocess.run(command, capture_output=True, text=True, timeout=0.3).stdout
+        except Exception as e:
+            print(f"[DEBUG]: {command[0]} failed: {e}")
+            return ""
+
+    def _get_configured_monitor(self):
+        wanted = str(self.show_on_monitor).strip()
+        if wanted in ("", "0"):
+            return None
+        monitors = self.display.get_monitors()
+        for i in range(monitors.get_n_items()):
+            monitor = monitors.get_item(i)
+            if wanted == str(i + 1) or wanted.lower() == (monitor.get_connector() or "").lower():
+                return monitor
+        print(f"[WARN]: show_on_monitor={wanted} is not connected, choosing a monitor automatically")
+        return None
+
+    def _get_pointer_monitor(self):
+        if os.environ.get("XDG_SESSION_TYPE", "").lower() != "x11":
+            print("[WARN]: Not an x11 session, mouse position can't be tracked")
+            return None
+        try:
+            result = fn.subprocess.run(
+                ["xdotool", "getmouselocation", "--shell"],
+                capture_output=True,
+                text=True,
+                timeout=0.3,
+            )
+            position = dict(line.split("=", 1) for line in result.stdout.splitlines() if "=" in line)
+            return self._get_monitor_at_point(int(position["X"]), int(position["Y"]))
+        except Exception as e:
+            print(f"[DEBUG]: Could not get mouse position via xdotool: {e}")
+            return None
 
     def _get_monitor_at_point(self, x, y):
         monitors = self.display.get_monitors()
@@ -322,15 +364,50 @@ class TransparentWindow(Gtk.ApplicationWindow):
                 return monitor
         return monitors.get_item(0)
 
-    def display_on_default(self):
+    def _dim_when_settled(self):
+        # The window manager has the last word on where the menu opens. Dim only
+        # once it stays on one monitor, or a dark window could cover the buttons.
+        self._settle_tries += 1
+        surface = self.get_surface()
+        monitor = self.display.get_monitor_at_surface(surface) if surface and surface.get_mapped() else None
+        self._settle_count = self._settle_count + 1 if monitor and monitor == self._settle_monitor else 0
+        self._settle_monitor = monitor
+        # Some window managers (dusk) never report the window as fullscreen: give those longer
+        if self._settle_count >= (1 if self.is_fullscreen() else 8):
+            if surface.get_width() > monitor.get_geometry().width:
+                self._keep_menu_on_one_monitor(surface)
+            else:
+                self._dim_other_monitors(monitor)
+            return False
+        return self._settle_tries < 40
+
+    def _keep_menu_on_one_monitor(self, surface):
+        # The window manager sees all screens as one big monitor, so the menu already
+        # darkens every screen; margins keep its buttons and icons together on one.
+        area = self.menu_monitor.get_geometry()
+        child = self.get_child()
+        right = surface.get_width() - area.x - area.width
+        bottom = surface.get_height() - area.y - area.height
+        if child and right >= 0 and bottom >= 0:
+            child.set_margin_start(area.x)
+            child.set_margin_end(right)
+            child.set_margin_top(area.y)
+            child.set_margin_bottom(bottom)
+
+    def _dim_other_monitors(self, menu_monitor):
         monitors = self.display.get_monitors()
-        monitor = monitors.get_item(0)
-        if monitor:
-            geometry = monitor.get_geometry()
-            print("[DEBUG]: Showing on first monitor")
-            print(f"[DEBUG]: Dimension: {geometry.width}x{geometry.height}")
-            self.set_size_request(geometry.width, geometry.height)
-            self.fullscreen_on_monitor(monitor)
+        others = [m for m in (monitors.get_item(i) for i in range(monitors.get_n_items())) if m != menu_monitor]
+        if self._is_x11():
+            x11_dim.cover([self._monitor_pixels(m) for m in others], self.opacity)
+            return
+        for monitor in others:
+            window = Gtk.Window(application=self.get_application(), title=_("ArchLinux Logout"))
+            window.set_decorated(False)
+            window.connect("close-request", self.on_close)
+            # The compositor may focus this window; the menu's keys must keep working
+            window.add_controller(self._new_key_controller())
+            window.fullscreen_on_monitor(monitor)
+            window.present()
 
     def _apply_save_lines(self, lines):
         pos_opacity = fn._get_position(lines, "opacity")
