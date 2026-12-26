@@ -255,7 +255,7 @@ msgstr "Hiberner ({key})"
 msgid ""
 "<span size=\"large\">You can change the lockscreen wallpaper\n"
 "with <b>Archlinux BetterLockScreen</b></span>"
-msgstr "<span size=\\\"large\\\">Vous pouvez modifier le fond d’écran de verrouillage\navec <b>Archlinux BetterLockScreen</b></span>"
+msgstr "<span size=\"large\">Vous pouvez modifier le fond d’écran de verrouillage\navec <b>Archlinux BetterLockScreen</b></span>"
 
 #: usr/share/archlinux-logout/archlinux-logout.py:91
 msgid "ArchLinux Logout"

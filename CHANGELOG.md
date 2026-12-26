@@ -9,6 +9,7 @@
 - **Choose the screen for the buttons:** `show_on_monitor` in `archlinux-logout.conf` was read but never used. It now
   takes `0` (automatic), a number (`1`, `2`, `3` ...) or a name such as `DP-1`. A screen that is not connected falls
   back to automatic.
+- **French and Italian:** the hint about changing the lock screen wallpaper was missing from the settings window.
 
 ### Technical Details
 
@@ -27,6 +28,8 @@
 - Tested on riker with three real screens and stubbed power commands: XFCE, Cinnamon, Hyprland, Niri and Wayfire
   sessions, and the window managers marco, awesome, bspwm, i3, qtile, herbstluftwm, leftwm, xmonad, chadwm, dusk and
   ohmychadwm. GNOME's mutter and Plasma's kwin off-screen with three virtual screens (placement only).
+- `fr.po` / `it.po`: the quotes in `<span size="large">` were escaped twice, so GTK rejected the markup. The markup of
+  all languages was checked.
 
 ### Files Modified
 
@@ -35,6 +38,7 @@
 - `etc/archlinux-logout.conf`
 - `README.md`
 - `CLAUDE.md`
+- `po/archlinux-logout/fr.po`, `it.po` and their `.mo` files
 
 ## 2026.12.17
 
