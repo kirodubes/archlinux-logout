@@ -38,6 +38,7 @@ Max line length is 120. Always run flake8 before considering any Python change d
   Edit menu entries in `po/<app>/<app>.desktop.in`, never in `usr/share/applications/` (overwritten).
 - Never start the logout overlay in an automated test: its power keys are live. Screenshot only `--settings` and
   BetterLockScreen.
+  Exception (Erik, 2026-12-28): inside a test VM it may be opened, with no keys but Super + X and Escape. `tests/test_lock.py` never opens it.
 - BetterLockScreen has no lock/pid file (removed 2026-11-01): `Gtk.Application` is the single-instance guard, and
   "Restart now" re-execs in the same PID, so any lock file trips over itself. Don't bring one back.
 

@@ -32,6 +32,7 @@ import Functions as fn  # noqa: E402
 import x11_dim  # noqa: E402
 from alo_i18n import _  # noqa: E402
 import threading  # noqa: E402
+import time  # noqa: E402
 import signal  # noqa: E402
 from distro import id  # noqa: E402
 
@@ -230,9 +231,6 @@ class TransparentWindow(Gtk.ApplicationWindow):
         GUI.GUI(self, Gtk, GdkPixbuf, fn.working_dir, fn.os, Gdk, fn)
         self.set_focusable(True)
         self.grab_focus()
-        if not fn.os.path.isfile("/tmp/archlinux-logout.lock"):
-            with open("/tmp/archlinux-logout.lock", "w") as f:
-                f.write("")
         t = threading.Thread(target=self._load_pixbufs_async, daemon=True)
         t.start()
         return False
@@ -832,6 +830,44 @@ class ArchLinuxLogoutApp(Gtk.Application):
         TransparentWindow(self, settings_only=self.settings_only)
 
 
+def _menu_runs():
+    """Return True when the process named in the pid file is a logout menu that still runs."""
+    try:
+        with open("/tmp/archlinux-logout.pid") as f:
+            pid = int(f.read())
+        with open(f"/proc/{pid}/cmdline", "rb") as f:
+            return b"archlinux-logout" in f.read()
+    except (OSError, ValueError):
+        return False
+
+
+def take_lock():
+    """Claim the menu for this process; return False when another one already shows it or is starting.
+
+    At the very start of the program: when the window made the lock, 1 to 3 seconds later, a second quick
+    Super + X opened a second menu on top of the first (2026-12-26, Hyprland).
+    """
+    for _attempt in range(2):
+        try:
+            fd = fn.os.open("/tmp/archlinux-logout.lock", fn.os.O_CREAT | fn.os.O_EXCL | fn.os.O_WRONLY, 0o644)
+        except FileExistsError:
+            try:
+                age = time.time() - fn.os.stat("/tmp/archlinux-logout.lock").st_mtime
+            except FileNotFoundError:
+                continue
+            # a lock just made has no pid file yet; an old one without a running menu was left by a crash
+            if age < 5 or _menu_runs():
+                return False
+            try:
+                fn.os.unlink("/tmp/archlinux-logout.lock")
+            except OSError:
+                return False
+            continue
+        fn.os.close(fd)
+        return True
+    return False
+
+
 def signal_handler(sig, frame):
     print("\nArchLinux-Logout is Closing.")
     for path in ("/tmp/archlinux-logout.lock", "/tmp/archlinux-logout.pid"):
@@ -852,15 +888,22 @@ if __name__ == "__main__":
     if "--settings" in sys.argv:
         app = ArchLinuxLogoutApp(settings_only=True)
         app.run(None)
-    elif not fn.os.path.isfile("/tmp/archlinux-logout.lock"):
+    elif take_lock():
         try:
             with open("/tmp/archlinux-logout.pid", "w") as f:
                 f.write(str(fn.os.getpid()))
         except PermissionError:
             print("[WARN]: Could not write /tmp/archlinux-logout.pid (permission denied)")
         app = ArchLinuxLogoutApp()
-        app.run(sys.argv)
+        try:
+            app.run(sys.argv)
+        finally:
+            for path in ("/tmp/archlinux-logout.lock", "/tmp/archlinux-logout.pid"):
+                try:
+                    fn.os.unlink(path)
+                except OSError:
+                    pass
     else:
         print(
-            "ArchLinux-logout did not close properly. Remove /tmp/archlinux-logout.lock with sudo."
+            "ArchLinux-logout is already open, or another user left /tmp/archlinux-logout.lock behind."
         )

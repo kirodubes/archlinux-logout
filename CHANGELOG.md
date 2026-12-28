@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026.12.28
+
+### What Changed
+
+- **Super + X pressed twice quickly opens one menu, not two.**
+- **A menu that crashed no longer blocks the next one:** you had to remove its lock file by hand.
+
+### Technical Details
+
+- `take_lock()` makes the lock with `O_EXCL` when the program starts; the window made it 1 to 3 s later. A lock older than 5 s without a running menu is
+  replaced. The lock goes at every exit of the program.
+- Tested in a VM with real keys: the old version showed 2 menus, this one 1.
+
+### Files Modified
+
+- `usr/share/archlinux-logout/archlinux-logout.py`, `tests/test_lock.py`, `CLAUDE.md`
+
 ## 2026.12.26
 
 ### What Changed
