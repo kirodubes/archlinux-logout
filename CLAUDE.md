@@ -54,6 +54,12 @@ The main app lives in [usr/share/archlinux-logout/](usr/share/archlinux-logout/)
 
 System defaults at `/etc/archlinux-logout.conf`; user overrides at `~/.config/archlinux-logout/archlinux-logout.conf`. Both are INI-format with `[settings]`, `[commands]`, `[binds]`, and `[themes]` sections. The app reads system defaults first, then overlays user config.
 
+### Lock screen (X11, since 2026-12-30)
+
+`/etc/betterlockscreenrc` is written by the recipe's `readme.install`, never shipped. It sources `betterlockscreen-hooks.sh`, which starts `lock_on_top.py` at every
+lock (no notifications on top). `login-lock-screen.sh` makes a new user's first picture. A test must send an **urgent** notification with a compositor running, and
+look at the real screen output: an x11grab recording does not show what the compositor draws.
+
 ### Desktop environment detection
 
 `Functions.py::_detect_desktop()` maps 50+ DEs and WMs (X11 and Wayland) to their correct logout commands. If you add support for a new WM, add it here. The main window checks `DESKTOP_SESSION`, `XDG_CURRENT_DESKTOP`, and running process names to identify the DE.

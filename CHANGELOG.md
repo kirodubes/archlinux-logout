@@ -1,5 +1,32 @@
 # Changelog
 
+## 2026.12.30
+
+### What Changed
+
+- **The lock screen of a new user has a picture.** It was black until somebody made one with BetterLockScreen or the menu's Lock button; auto-lock and
+  the Lock entry of other menus never made one.
+- **Nobody can read your messages on the lock screen any more.** Notifications, urgent ones too, were drawn on top of it. They are still there after the unlock.
+
+### Technical Details
+
+- `92-archlinux-logout-lock.sh` (every X11 login) starts `login-lock-screen.sh` after 15 s: no `~/.cache/betterlockscreen` → render the default picture at low
+  priority in a folder next to it, then move it in one go. An existing cache is never touched.
+- `lock_on_top.py`: i3lock raises itself when the X server says it is covered, which never happens under a compositor. This watches the root window and raises
+  i3lock when another window appears; it ends with the lock. Plain ctypes, no new dependency.
+- `betterlockscreen-hooks.sh` wraps betterlockscreen's `prelock`, through `/etc/betterlockscreenrc`, so every way to lock is covered. The package's install step
+  writes that file (only when there is none): shipped, it would stop the update of a user who made it himself.
+- Tried and dropped: xfce4-notifyd's Do not disturb (urgent messages come through, and it is saved on disk, so a crash while locked would leave it on) and its
+  opacity (a frame stays, the message does not come back).
+- Tested in a VM, a new user each time: Ohmychadwm (fastcompmgr and picom), Awesome, Bspwm, Chadwm, Dusk, Herbstluftwm, i3, Leftwm, Qtile, Xmonad, XFCE. Screen
+  output at 60 frames per second: a new message shows for at most one frame, without the helper until it closes.
+
+### Files Modified
+
+- `usr/share/archlinux-logout/lock_on_top.py`, `betterlockscreen-hooks.sh`, `login-lock-screen.sh` (new)
+- `etc/X11/xinit/xinitrc.d/92-archlinux-logout-lock.sh` (new), `CLAUDE.md`
+- Recipe: `readme.install`
+
 ## 2026.12.28
 
 ### What Changed
