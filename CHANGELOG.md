@@ -20,6 +20,7 @@
   opacity (a frame stays, the message does not come back).
 - Tested in a VM, a new user each time: Ohmychadwm (fastcompmgr and picom), Awesome, Bspwm, Chadwm, Dusk, Herbstluftwm, i3, Leftwm, Qtile, Xmonad, XFCE. Screen
   output at 60 frames per second: a new message shows for at most one frame, without the helper until it closes.
+- Published as 26.12-11 and tested on riker (NVIDIA, three screens: one lock window over all three, above three messages) and picard.
 
 ### Files Modified
 
