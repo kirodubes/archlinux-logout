@@ -553,7 +553,7 @@ def GUI(self, Gtk, GdkPixbuf, working_dir, os, Gdk, fn):
 
     button_widgets = []
     for button in self.buttons:
-        if button == "lock" and fn.sessionw:
+        if button == "lock" and fn.sessionw and not fn.session_cosmic:
             continue
         if button in card_map:
             button_widgets.append(card_map[button])

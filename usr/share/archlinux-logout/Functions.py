@@ -18,6 +18,8 @@ if envvar == "wayland":
 # Plasma/KDE Wayland gets the native KScreenLocker via logind rather than hyprlock.
 _desktop = os.environ.get("XDG_CURRENT_DESKTOP", "").lower()
 session_kde = "kde" in _desktop or "plasma" in _desktop
+# COSMIC: cosmic-greeter runs in the session as the locker and answers logind, also with SDDM as the login screen.
+session_cosmic = "cosmic" in _desktop
 
 home = os.path.expanduser("~")
 
@@ -36,7 +38,7 @@ def resolve_lock_cmd(cmd_lock):
         return cmd_lock
     # Plasma (X11 or Wayland): hand off to KScreenLocker via logind — always present
     # on a Plasma install, no dependency on betterlockscreen/i3lock-color.
-    if session_kde:
+    if session_kde or session_cosmic:
         return "loginctl lock-session"
     if not sessionw:
         return cmd_lock
@@ -483,6 +485,10 @@ def _get_logout():
         # kills plasmashell and leaves the compositor holding the GPU -> next
         # login is a black screen.
         return "qdbus6 org.kde.Shutdown /Shutdown org.kde.Shutdown.logout"
+    elif desktop in ("cosmic", "/usr/share/wayland-sessions/cosmic"):
+        # COSMIC's own exit. The fallback "pkill cosmic" below would match every cosmic-* process at once.
+        return ("busctl --user call com.system76.CosmicSession /com/system76/CosmicSession "
+                "com.system76.CosmicSession Exit")
     if desktop and desktop != "unknown":
         name = desktop.rstrip("/").split("/")[-1]
         return "pkill " + name

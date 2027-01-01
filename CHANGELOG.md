@@ -1,5 +1,21 @@
 # Changelog
 
+## 2027.01.01
+
+### What Changed
+
+- **Works on the COSMIC desktop:** Lock locks the screen (and its button shows), and Log out ends the session cleanly.
+
+### Technical Details
+
+- Lock: `loginctl lock-session` on COSMIC; the X11 lock program did nothing there. The button stays hidden on the other Wayland desktops.
+- Log out: COSMIC's own `com.system76.CosmicSession Exit` over D-Bus. The fallback `pkill cosmic` hit every `cosmic-*` process at once.
+- Tested on COSMIC 1.12 with SDDM: lock, unlock, log out to the login screen.
+
+### Files Modified
+
+- `usr/share/archlinux-logout/Functions.py`, `GUI.py`
+
 ## 2026.12.30
 
 ### What Changed
