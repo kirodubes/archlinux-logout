@@ -775,7 +775,9 @@ class TransparentWindow(Gtk.ApplicationWindow):
             self.get_application().quit()
 
         elif data == self.binds.get("lock"):
-            if self.cmd_lock.startswith("betterlockscreen") and not fn.os.path.isdir(
+            # Pictures only for the locker that shows them: on COSMIC, Plasma and Hyprland another one locks, and a new
+            # user's first Lock waited for them with the menu still open.
+            if fn.resolve_lock_cmd(self.cmd_lock).startswith("betterlockscreen") and not fn.os.path.isdir(
                 fn.home + "/.cache/betterlockscreen"
             ):
                 if fn.os.path.isfile(self.wallpaper):
